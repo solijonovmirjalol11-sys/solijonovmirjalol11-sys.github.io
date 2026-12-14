@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dars jadvali</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#1d4ed8">
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--accent:#1d4ed8}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#3b82f6}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:16px system-ui,sans-serif;max-width:600px;margin-inline:auto}
+h1{font-size:22px;margin:0 0 12px}
+select,button{font:inherit;border:0;border-radius:10px;padding:12px;background:var(--card);color:var(--text)}
+select{width:100%}
+#days{display:flex;gap:6px;margin:12px 0;overflow-x:auto}
+#days button{flex:1}
+#days button.on{background:var(--accent);color:#fff}
+.lesson{display:flex;gap:14px;background:var(--card);border-radius:12px;padding:14px;margin-bottom:8px}
+.time{min-width:48px;font-weight:600;color:var(--accent)}
+small{display:block;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<h1>Dars jadvali</h1>
+<select id="group" aria-label="Guruh"></select>
+<div id="days"></div>
+<main id="list">Yuklanmoqda...</main>
+<small id="updated"></small>
+<script>
+const DAYS = ["Du","Se","Ch","Pa","Ju","Sh"];
+const $ = id => document.getElementById(id);
+const save = v => { try { localStorage.setItem("group", v) } catch {} };
+const saved = () => { try { return localStorage.getItem("group") } catch { return null } };
+let data, day = Math.max(0, new Date().getDay() - 1);
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text || "";
+  if (cls) e.className = cls;
+  return e;
+}
+
+function render() {
+  const cls = data.classes.find(c => c.name === $("group").value);
+  $("days").replaceChildren(...DAYS.map((name, i) => {
+    const b = el("button", name, i === day ? "on" : "");
+    b.onclick = () => { day = i; render() };
+    return b;
+  }));
+  const items = cls.lessons.filter(l => l.day === day).map(l => {
+    const box = el("div", "", "lesson"), time = el("div", l.start, "time"), info = el("div");
+    time.append(el("small", l.end));
+    info.append(el("b", l.subject),
+      el("small", [l.room, l.teacher].filter(Boolean).join(" · ")),
+      el("small", [l.group, l.week].filter(Boolean).join(" · ")));
+    box.append(time, info);
+    return box;
+  });
+  $("list").replaceChildren(...(items.length ? items : [el("p", "Bu kuni dars yo'q")]));
+}
+
+fetch("jadval.json", {cache: "no-cache"}).then(r => r.json()).then(json => {
+  data = json;
+  $("group").replaceChildren(...data.classes.map(c => new Option(c.name)));
+  if (data.classes.some(c => c.name === saved())) $("group").value = saved();
+  $("group").onchange = () => { save($("group").value); render() };
+  $("updated").textContent = "Yangilangan: " + data.updated;
+  render();
+}).catch(() => $("list").textContent = "Jadval yuklanmadi. Keyinroq urinib ko'ring.");
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+{"name":"Dars jadvali","short_name":"Jadval","start_url":"./","display":"standalone",
+"background_color":"#1d4ed8","theme_color":"#1d4ed8",
+"icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
